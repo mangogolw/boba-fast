@@ -139,7 +139,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 
 /* ---------- 日历（弹性区：吃掉/让出剩余高度） ---------- */
 /* ---------- 日历（iOS 风格周列表；框体固定高度，内容超出时框内滚动） ---------- */
-.calendar-card{height:clamp(360px,52vh,470px);display:flex;flex-direction:column;padding:clamp(10px,1.8vh,16px) clamp(10px,3vw,12px) clamp(6px,1vh,10px)}
+.calendar-card{padding:clamp(10px,1.8vh,16px) clamp(10px,3vw,12px) clamp(6px,1vh,10px)}
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:clamp(2px,.6vh,6px)}
 .cal-head h2{margin:0;font-size:clamp(1.5rem,4.5vh,1.9rem);font-weight:800;letter-spacing:.02em}
 .navbtn{
