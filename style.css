@@ -41,10 +41,10 @@ body{
 }
 button{font-family:inherit;color:inherit;cursor:pointer}
 .app{
-  height:100vh;height:100dvh;
+  min-height:100vh;min-height:100dvh;
   max-width:430px;margin:0 auto;
   padding:clamp(8px,2vh,16px) 14px clamp(6px,1.5vh,14px);
-  display:flex;flex-direction:column;gap:clamp(4px,1.2vh,12px);min-height:0;
+  display:flex;flex-direction:column;gap:clamp(4px,1.2vh,12px);
 }
 
 /* ---------- 顶栏 ---------- */
@@ -105,7 +105,7 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .qbtn.done .q-state{color:var(--matcha-deep);font-weight:700}
 .qbtn.miss{background:var(--danger-soft);border-color:var(--danger)}
 .qbtn.miss .q-state{color:var(--danger);font-weight:700}
-.qbtn.spend-done{background:var(--pink-soft);border-color:var(--pink-deep)}
+.qbtn.spend-done{border-color:var(--pink-deep)}
 .qbtn.spend-done .q-state{color:var(--pink-deep);font-weight:700}
 .qbtn.qweight{border-style:dashed}
 .qbtn.qweight{justify-content:center}
@@ -138,37 +138,38 @@ button{font-family:inherit;color:inherit;cursor:pointer}
 .stat .up{color:var(--danger)}
 
 /* ---------- 日历（弹性区：吃掉/让出剩余高度） ---------- */
-.calendar-card{flex:1;display:flex;flex-direction:column;padding:clamp(10px,1.8vh,16px) clamp(10px,3vw,12px) clamp(8px,1.5vh,12px)}
-.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:clamp(4px,1.2vh,8px)}
-.cal-head h2{margin:0;font-size:clamp(.9rem,2.6vh,1.05rem)}
+/* ---------- 日历（iOS 风格周列表 + 彩色文字标签） ---------- */
+.calendar-card{padding:clamp(10px,1.8vh,16px) clamp(10px,3vw,12px) clamp(6px,1vh,10px)}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:clamp(2px,.6vh,6px)}
+.cal-head h2{margin:0;font-size:clamp(1.5rem,4.5vh,1.9rem);font-weight:800;letter-spacing:.02em}
 .navbtn{
   width:clamp(30px,4.5vh,36px);height:clamp(30px,4.5vh,36px);border-radius:12px;border:2px solid var(--ink);
   background:var(--surface);font-size:1.2rem;line-height:1;
   box-shadow:0 3px 0 rgba(91,68,54,.18);transition:transform var(--dur-fast) var(--ease-pop),box-shadow var(--dur-fast);
 }
 .navbtn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(91,68,54,.18)}
-.cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(3px,.6vh,5px);margin-bottom:clamp(3px,1vh,6px)}
+.cal-week{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:2px}
 .cal-week span{text-align:center;font-size:clamp(.6rem,1.6vh,.68rem);color:var(--ink-soft)}
-.cal-grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:minmax(26px,1fr);gap:clamp(3px,.6vh,5px)}
-.day{
-  position:relative;min-height:0;border:2px solid transparent;border-radius:12px;
-  background:transparent;padding:clamp(1px,.4vh,2px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:auto}
+.acell{
+  position:relative;min-height:clamp(56px,9vh,74px);padding:3px 3px 4px;border-radius:12px;
+  background:transparent;border:none;display:flex;flex-direction:column;align-items:stretch;gap:2px;
+  font-family:inherit;color:inherit;text-align:center;
   transition:background var(--dur-fast);
 }
-.day .d-num{font-size:clamp(.72rem,2.5vh,.95rem);font-weight:600;line-height:1}
-/* 贴纸/体重标注浮在格子底部，不占格子布局高度（日历自适应的关键） */
-.day .d-stickers{position:absolute;left:0;right:0;bottom:1px;display:flex;justify-content:center;gap:1px;height:auto;font-size:clamp(.55rem,1.6vh,.66rem);line-height:1}
-.day .d-stickers .missmark{opacity:.45;filter:grayscale(1)}
-.day .d-weight{position:absolute;left:0;right:0;bottom:0;font-size:clamp(.5rem,1.3vh,.62rem);color:var(--ink-soft);line-height:1;text-align:center}
-.day.pad{pointer-events:none}
-.day.has-done{background:var(--matcha-soft)}
-.day.has-miss{background:var(--danger-soft)}
-.day.has-done.has-miss{background:linear-gradient(135deg,var(--matcha-soft) 50%,var(--danger-soft) 50%)}
-.day.is-today{border-color:var(--pink-deep);background:var(--pink-soft)}
-.day.has-done.is-today,.day.has-miss.is-today{background:linear-gradient(135deg,var(--pink-soft) 55%,rgba(255,225,234,.4))}
-.day.is-sel{background:var(--matcha-soft);border-color:var(--matcha-deep)}
-.day.is-future{opacity:.35;pointer-events:none}
-.day:not(.pad):not(.is-future):active{background:#F6EAD9}
+.acell:nth-child(n+8){border-top:1.5px solid rgba(91,68,54,.08)}
+.acell .anum{font-size:clamp(.95rem,2.6vh,1.15rem);font-weight:600;line-height:1.15}
+.acell.is-today .anum{color:var(--pink-deep);border-bottom:2px solid var(--pink-deep)}
+.acell.sel{background:var(--matcha-soft)}
+.acell.future{opacity:.4}
+.acell.pad{pointer-events:none}
+.acell:not(.pad):not(.future):active{background:#F6EAD9}
+.chip{
+  display:block;font-size:clamp(.52rem,1.5vh,.62rem);line-height:1.3;font-weight:700;
+  border-radius:5px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.chip-miss{background:#EFE9E1;color:#8A8172;text-decoration:line-through}
+.d-weight{font-size:clamp(.5rem,1.3vh,.62rem);color:var(--ink-soft);line-height:1;text-align:center;margin-bottom:1px}
 .today-jump{
   margin-top:clamp(4px,1.2vh,8px);width:100%;padding:clamp(5px,1.3vh,8px);border:2px dashed var(--ink-soft);border-radius:14px;
   background:transparent;color:var(--ink-soft);font-size:clamp(.7rem,1.9vh,.8rem);

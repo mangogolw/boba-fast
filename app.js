@@ -275,9 +275,28 @@ function renderQuick() {
   $('#quickbar').innerHTML = h;
 }
 
+/* ---------- iOS 日历风格：周列表 + 彩色文字标签 ---------- */
+const CHIP_COLORS = [
+  ['#CFE8FA', '#1B6AA8'], /* 蓝 */
+  ['#FCD5CE', '#B03A2E'], /* 红粉 */
+  ['#EFD3F7', '#7D3C98'], /* 紫 */
+  ['#FFF0A8', '#9A7D0A'], /* 黄 */
+  ['#D4F0DC', '#1E8449'], /* 绿 */
+  ['#FFE0C7', '#B9770E'], /* 橙 */
+  ['#D1F2EB', '#148F77'], /* 青 */
+  ['#FADBD8', '#943126']  /* 玫红 */
+];
+function chipHtml(id, mark) {
+  const it = items.find(x => x.id === id);
+  if (!it) return '';
+  const idx = items.findIndex(x => x.id === id);
+  const c = CHIP_COLORS[(idx < 0 ? 0 : idx) % CHIP_COLORS.length];
+  if (mark === 'miss') return '<span class="chip chip-miss">' + esc(it.name) + '</span>';
+  return '<span class="chip" style="background:' + c[0] + ';color:' + c[1] + '">' + esc(it.name) + '</span>';
+}
 function renderCalendar() {
   const y = view.y, m = view.m;
-  $('#monthLabel').textContent = y + '年' + m + '月';
+  $('#monthLabel').textContent = m + '月';
   const grid = $('#calGrid');
   grid.innerHTML = '';
   const offset = (new Date(y, m - 1, 1).getDay() + 6) % 7; /* 周一开头 */
@@ -285,7 +304,7 @@ function renderCalendar() {
   const today = todayStr();
   for (let i = 0; i < offset; i++) {
     const sp = document.createElement('span');
-    sp.className = 'day pad';
+    sp.className = 'acell pad';
     grid.append(sp);
   }
   for (let d = 1; d <= dim; d++) {
@@ -293,35 +312,20 @@ function renderCalendar() {
     const r = recOf(key);
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'day';
+    b.className = 'acell';
     if (key === today) b.classList.add('is-today');
-    if (key > today) { b.classList.add('is-future'); b.disabled = true; }
-    if (key === selDate) b.classList.add('is-sel');
+    if (key > today) { b.classList.add('future'); b.disabled = true; }
+    if (key === selDate) b.classList.add('sel');
     b.setAttribute('aria-label', m + '月' + d + '日' + ariaBits(r));
-    let inner = '<span class="d-num">' + d + '</span><span class="d-stickers">';
+    let inner = '<span class="anum">' + d + '</span>';
+    if (r.weight != null) inner += '<span class="d-weight">' + r.weight + '</span>';
     const marks = r.marks || {};
-    const cells = [];
     for (const it of items) {
       const mk = marks[it.id];
-      if (mk === 'done') cells.push('<i>' + it.icon + '</i>');
-      else if (mk === 'miss') cells.push('<i class="missmark">✗</i>');
+      if (mk === 'done') inner += chipHtml(it.id, 'done');
+      else if (mk === 'miss') inner += chipHtml(it.id, 'miss');
     }
-    if (cells.length > 2) {
-      const extra = cells.length - 2;
-      inner += cells.slice(0, 2).join('') + '<i>+' + extra + '</i>';
-    } else {
-      inner += cells.join('');
-    }
-    inner += '</span>';
-    if (r.weight != null) inner += '<span class="d-weight">' + r.weight + '</span>';
     b.innerHTML = inner;
-    const marks2 = r.marks || {};
-    let anyDone = false, anyMiss = false;
-    for (const id of Object.keys(marks2)) {
-      if (marks2[id] === 'done') anyDone = true; else anyMiss = true;
-    }
-    if (anyDone) b.classList.add('has-done');
-    if (anyMiss) b.classList.add('has-miss');
     b.addEventListener('click', function () {
       selDate = key;
       renderCalendar();
