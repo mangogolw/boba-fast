@@ -12,7 +12,11 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 const LS_KEY = 'bobaFast.v1'; /* 复用旧 key，内含 v2 结构则直接用，v1 结构则迁移 */
 const $ = s => document.querySelector(s);
 const EMOJI_FX = ['⭐', '✨', '💗', '🌟', '🍬'];
-const EMOJI_CHOICES = ['🌙', '🍚', '🧋', '⚖️', '🏃', '🤸', '🧘', '🚴', '🏊', '💪', '🥗', '🍎', '💧', '😴', '🛏️', '📖', '✍️', '🦷', '🚭', '🧹', '💰', '☕', '🍬', '🎮'];
+const EMOJI_CHOICES = ['🌙', '⏰', '🌅', '😴', '🛏️',
+  '🏃', '🤸', '🧘', '🚴', '🏊', '💪', '🚶', '🏋️', '⚽', '🏀', '🏸', '🥊',
+  '🥗', '🍎', '🥦', '🍊', '🥛', '💧', '☕', '🍵', '🧋', '🍬', '💊', '🦷', '🚭', '🚱',
+  '📖', '✍️', '📚', '🎵', '🎹', '🎨', '🗣️', '💻', '📝', '🧠',
+  '🧹', '💰', '🛒', '🌱', '🐕', '🐈', '🧴', '🛀', '📵', '🎮', '❤️'];
 const DEFAULT_ITEMS = [
   { id: 'dinner', name: '不吃晚饭', icon: '🌙', gain: 1, miss: -1, spend: false },
   { id: 'tea', name: '喝奶茶', icon: '🧋', spend: true, cost: 10 }
@@ -36,6 +40,7 @@ let lastEco = null;
 let sheetOpen = null; /* null | 'weight' | 'settings' */
 let settingsView = 'list'; /* list | edit */
 let draft = null; /* 设置编辑器草稿 */
+let meta = {}; /* 杂项状态（最近导出日期等），随数据一起存 */
 let fxCtx = null;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -59,7 +64,7 @@ function loadState() {
           }
           return fixed;
         });
-        return { items: its, days: s.days, goal: clampGoal(s.goal) };
+        return { items: its, days: s.days, goal: clampGoal(s.goal), meta: s.meta || {} };
       }
       if (s && s.days) return migrateV1(s);
     }
@@ -82,8 +87,72 @@ function migrateV1(old) {
   }
   return { items: its, days: ds, goal: 10 };
 }
+/* ---------- 数据维护：每日滚动备份 + 导出/导入 ---------- */
+const BACKUP_PREFIX = 'bobaFast.backup.';
+const BACKUP_KEEP = 5;
+function stateSnapshot() {
+  return { v: 2, savedAt: todayStr() + ' ' + new Date().toTimeString().slice(0, 5), items: items, days: days, goal: goal, meta: meta };
+}
+function dailyBackup() {
+  try {
+    const k = BACKUP_PREFIX + todayStr();
+    if (localStorage.getItem(k)) return; /* 今日已备 */
+    localStorage.setItem(k, JSON.stringify(stateSnapshot()));
+    const ks = Object.keys(localStorage).filter(x => x.indexOf(BACKUP_PREFIX) === 0).sort();
+    while (ks.length > BACKUP_KEEP) localStorage.removeItem(ks.shift());
+  } catch (e) { /* 忽略配额错误 */ }
+}
+function exportData() {
+  const data = JSON.stringify(Object.assign({ exportedAt: new Date().toISOString() }, stateSnapshot()));
+  const name = '星星罐备份-' + todayStr() + '.json';
+  const markDone = function () { meta.lastExport = todayStr(); persist(); toast('📤 已导出，记得存网盘或发给自己'); };
+  try {
+    const file = new File([data], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: name }).then(markDone).catch(function () { /* 用户取消分享 */ });
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    markDone();
+  } catch (e) { toast('❌ 导出失败，试试长按复制数据'); }
+}
+function importData(fileOrText) {
+  /* 支持文件或 JSON 字符串（字符串便于测试与将来粘贴导入） */
+  const apply = function (text) {
+    try {
+      const s = JSON.parse(text);
+      if (!s || s.v !== 2 || !Array.isArray(s.items) || !s.days || typeof s.days !== 'object') { toast('❌ 文件格式不对，确认是导出的备份'); return; }
+      const nMarked = Object.keys(s.days).filter(k => Object.keys(s.days[k].marks || {}).length).length;
+      if (!confirm('备份里有 ' + nMarked + ' 天打卡记录，导入会覆盖当前数据（当前数据先自动留存一份）。确定导入？')) return;
+      try { localStorage.setItem('bobaFast.preImport', JSON.stringify(stateSnapshot())); } catch (e) { /* 忽略 */ }
+      items = s.items;
+      days = s.days;
+      goal = clampGoal(s.goal || 10);
+      meta = s.meta || {};
+      persist();
+      settingsView = 'list';
+      renderAll();
+      toast('✅ 导入完成，数据已恢复');
+    } catch (e) { toast('❌ 文件读不出来，确认是备份 JSON'); }
+  };
+  if (typeof fileOrText === 'string') { apply(fileOrText); return; }
+  const rd = new FileReader();
+  rd.onload = function () { apply(rd.result); };
+  rd.onerror = function () { toast('❌ 文件读不出来，确认是备份 JSON'); };
+  rd.readAsText(fileOrText);
+}
+function backupReminder() {
+  try {
+    const n = Object.keys(days).length;
+    const last = meta.lastExport;
+    if (n >= 7 && (!last || dayDiffFrom(last) > 30)) toast('⭐ 已打卡 ' + n + ' 天啦，记得去设置里导出备份～');
+  } catch (e) { /* 忽略 */ }
+}
 function persist() {
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ v: 2, items: items, days: days, goal: goal })); } catch (e) { /* 忽略配额错误 */ }
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ v: 2, items: items, days: days, goal: goal, meta: meta })); } catch (e) { /* 忽略配额错误 */ }
 }
 function shiftMonth(delta) {
   let y = view.y, m = view.m + delta;
@@ -424,8 +493,14 @@ function renderSettingsBody() {
     h += spends.map(liHTML).join('');
     h += '<button type="button" class="item-li add is-spend" data-act="add" data-type="spend"><span class="il-ico">＋</span><span class="il-name">添加奖励消费</span></button>';
     h += '<p class="hint">点打卡项可修改图标、名称和加减值；删除后其历史打卡不再计入。</p>';
+    h += '<div class="row2"><button type="button" class="mini-btn" data-act="export">📤 导出数据</button>' +
+      '<button type="button" class="mini-btn" data-act="import">📥 导入数据</button></div>' +
+      '<input type="file" id="importFile" accept=".json,application/json" hidden>';
+    h += '<p class="hint">数据只存在本机：换手机/清缓存前记得导出。每天自动留 5 份本机快照。</p>';
     box.innerHTML = h;
     bindStepVal('goalVal', function (n) { goal = clampGoal(n); });
+    const f = $('#importFile');
+    if (f) f.addEventListener('change', function () { if (this.files && this.files[0]) importData(this.files[0]); this.value = ''; });
     return;
   }
   /* 编辑视图 */
@@ -605,6 +680,8 @@ $('#settingsBody').addEventListener('click', function (ev) {
   const act = btn.dataset.act;
   if (act === 'edit') openEditor(btn.dataset.id);
   else if (act === 'add') openEditor('new', btn.dataset.type === 'spend');
+  else if (act === 'export') exportData();
+  else if (act === 'import') { const f = $('#importFile'); if (f) f.click(); }
   else if (act === 'back') { settingsView = 'list'; renderSettingsBody(); }
   else if (act === 'icon') { draft.icon = btn.dataset.icon; renderSettingsBody(); }
   else if (act === 'gain-dec') { draft.gain = clampGain(draft.gain - 1); renderSettingsBody(); }
@@ -645,6 +722,10 @@ $('#todayBtn').addEventListener('click', function () {
   items = s.items;
   days = s.days;
   goal = s.goal;
+  meta = s.meta || {};
   lastEco = null;
   renderAll();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* 不支持则忽略 */ }
+  dailyBackup();
+  setTimeout(backupReminder, 1200);
 })();

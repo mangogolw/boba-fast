@@ -275,6 +275,12 @@ input[type="number"],input[type="text"]{
 .stepper .step-val::-webkit-inner-spin-button,.stepper .step-val::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .stepper .step-val:focus{outline:none;border-color:var(--pink-deep)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.mini-btn{
+  width:100%;padding:10px;font-size:.82rem;font-weight:700;color:var(--ink-soft);
+  background:var(--surface);border:2px dashed var(--ink-soft);border-radius:var(--radius-md);
+  transition:transform var(--dur-fast) var(--ease-pop);
+}
+.mini-btn:active{transform:translateY(2px)}
 .danger-btn{
   width:100%;padding:12px;font-size:.95rem;font-weight:700;color:var(--danger);
   background:var(--danger-soft);border:2.5px solid var(--danger);border-radius:var(--radius-md);
