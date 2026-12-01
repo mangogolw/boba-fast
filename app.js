@@ -4,6 +4,10 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register('sw.js')
     .then(function () { console.log('SW OK'); })
     .catch(function () {});
+  var swRefreshed = sessionStorage.getItem('swRefreshed');
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!swRefreshed) { sessionStorage.setItem('swRefreshed', '1'); location.reload(); }
+  });
 }
 
 /* 星星罐 — 打卡项可自定义版
@@ -334,6 +338,8 @@ function renderCalendar() {
     grid.append(b);
   }
 }
+  var tb = $('#todayBtn');
+  if (tb) { if (selDate === todayStr()) tb.classList.add('active'); else tb.classList.remove('active'); }
 
 function ariaBits(r) {
   const marks = r.marks || {};
@@ -527,7 +533,7 @@ function renderSettingsBody() {
       '<button type="button" data-act="miss-dec">−</button><input id="missVal" class="step-val" type="number" inputmode="numeric" min="-5" max="5" value="' + it.miss + '"><button type="button" data-act="miss-inc">＋</button></div></div>';
     h += '<p class="hint">打卡时在卡片下方点 ✓ 或 ✗；未记录的天不加不扣，设为 0 即"没做也不罚"（如跳操）。</p>';
   }
-  h += '<div class="row2"><button type="button" class="done-btn" data-act="save">保存</button>';
+  h += '<div class="row2 full"><button type="button" class="done-btn" data-act="save">保存</button>';
   if (!it.isNew) h += '<button type="button" class="danger-btn" data-act="del">删除</button>';
   else h += '<span></span>';
   h += '</div>';
