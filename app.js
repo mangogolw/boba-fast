@@ -390,6 +390,17 @@ function closeSheets(instant) {
 function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+function bindStepVal(id, apply) {
+  const el = $('#' + id);
+  if (!el) return;
+  el.addEventListener('change', function () {
+    const n = parseInt(this.value, 10);
+    if (isNaN(n)) { renderSettingsBody(); return; } /* 清空后回填原值 */
+    apply(n);
+    persist();
+    renderAll();
+  });
+}
 function renderSettingsBody() {
   const box = $('#settingsBody');
   if (settingsView === 'list') {
@@ -402,7 +413,7 @@ function renderSettingsBody() {
         '<span class="il-sum">' + sum + '</span></button>';
     };
     let h = '<div class="set-goal"><span class="sg-label">罐子容量（满罐即可消费奖励）<small>当前满罐 = ' + goal + ' 颗星</small></span>' +
-      '<div class="stepper"><button type="button" data-act="goal-dec" aria-label="减少">−</button><b>' + goal + '</b><button type="button" data-act="goal-inc" aria-label="增加">＋</button></div></div>';
+      '<div class="stepper"><button type="button" data-act="goal-dec" aria-label="减少">−</button><input id="goalVal" class="step-val" type="number" inputmode="numeric" min="2" max="30" value="' + goal + '"><button type="button" data-act="goal-inc" aria-label="增加">＋</button></div></div>';
     h += '<p class="group-cap">习惯项</p>';
     h += habits.map(liHTML).join('');
     h += '<button type="button" class="item-li add" data-act="add" data-type="habit"><span class="il-ico">＋</span><span class="il-name">添加习惯项</span></button>';
@@ -411,6 +422,7 @@ function renderSettingsBody() {
     h += '<button type="button" class="item-li add is-spend" data-act="add" data-type="spend"><span class="il-ico">＋</span><span class="il-name">添加奖励消费</span></button>';
     h += '<p class="hint">点打卡项可修改图标、名称和加减值；删除后其历史打卡不再计入。</p>';
     box.innerHTML = h;
+    bindStepVal('goalVal', function (n) { goal = clampGoal(n); });
     return;
   }
   /* 编辑视图 */
@@ -424,13 +436,13 @@ function renderSettingsBody() {
   h += '<div class="field"><label for="itemNameInput">名称</label><input id="itemNameInput" type="text" maxlength="8" value="' + esc(it.name) + '" placeholder="如：不吃晚饭"></div>';
   if (it.spend) {
     h += '<div class="stepper-row"><span class="sr-label">打卡时 · 消耗星星</span><div class="stepper">' +
-      '<button type="button" data-act="cost-dec">−</button><b>' + (it.cost || 10) + '</b><button type="button" data-act="cost-inc">＋</button></div></div>';
+      '<button type="button" data-act="cost-dec">−</button><input id="costVal" class="step-val" type="number" inputmode="numeric" min="1" max="30" value="' + (it.cost || 10) + '"><button type="button" data-act="cost-inc">＋</button></div></div>';
     h += '<p class="hint">星星不够也会消耗，会欠星（显示负数），攒回来就好。</p>';
   } else {
     h += '<div class="stepper-row"><span class="sr-label">打卡 ✓ 时</span><div class="stepper">' +
-      '<button type="button" data-act="gain-dec">−</button><b>' + fmtN(it.gain) + '</b><button type="button" data-act="gain-inc">＋</button></div></div>';
+      '<button type="button" data-act="gain-dec">−</button><input id="gainVal" class="step-val" type="number" inputmode="numeric" min="-5" max="5" value="' + it.gain + '"><button type="button" data-act="gain-inc">＋</button></div></div>';
     h += '<div class="stepper-row"><span class="sr-label">没打卡 ✗ 时</span><div class="stepper">' +
-      '<button type="button" data-act="miss-dec">−</button><b>' + fmtN(it.miss) + '</b><button type="button" data-act="miss-inc">＋</button></div></div>';
+      '<button type="button" data-act="miss-dec">−</button><input id="missVal" class="step-val" type="number" inputmode="numeric" min="-5" max="5" value="' + it.miss + '"><button type="button" data-act="miss-inc">＋</button></div></div>';
     h += '<p class="hint">打卡时在卡片下方点 ✓ 或 ✗；未记录的天不加不扣，设为 0 即"没做也不罚"（如跳操）。</p>';
   }
   h += '<div class="row2"><button type="button" class="done-btn" data-act="save">保存</button>';
@@ -442,6 +454,9 @@ function renderSettingsBody() {
   if (nameInput) {
     nameInput.addEventListener('input', function () { draft.name = this.value; });
   }
+  bindStepVal('costVal', function (n) { draft.cost = clampCost(n); });
+  bindStepVal('gainVal', function (n) { draft.gain = clampGain(n); });
+  bindStepVal('missVal', function (n) { draft.miss = clampMiss(n); });
 }
 function openEditor(id, spend) {
   if (id === 'new') {

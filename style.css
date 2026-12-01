@@ -21,6 +21,7 @@
   --ease-pop:cubic-bezier(.34,1.56,.64,1);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+button,input{touch-action:manipulation} /* 双击不触发页面缩放 */
 html{font-size:16px}
 body{
   margin:0;
@@ -255,6 +256,13 @@ input[type="number"],input[type="text"]{
 }
 .stepper button:active{transform:translateY(2px);box-shadow:0 0 0 rgba(91,68,54,.16)}
 .stepper b{min-width:52px;text-align:center;font-size:1.05rem}
+.stepper .step-val{
+  width:76px;padding:6px 4px;text-align:center;font-size:1.05rem;font-weight:700;
+  color:var(--ink);background:#fff;border:2.5px solid var(--ink);border-radius:14px;
+  appearance:textfield;-moz-appearance:textfield;
+}
+.stepper .step-val::-webkit-inner-spin-button,.stepper .step-val::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.stepper .step-val:focus{outline:none;border-color:var(--pink-deep)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .danger-btn{
   width:100%;padding:12px;font-size:.95rem;font-weight:700;color:var(--danger);
