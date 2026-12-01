@@ -1,6 +1,6 @@
 // 星星罐 PWA 离线缓存。仅在 localhost / https 下注册生效；
 // 页面数据本身存 localStorage，与 SW 无关。
-const CACHE = 'jar-v3';
+const CACHE = 'jar-v5';
 const ASSETS = [
   './',
   './index.html',
