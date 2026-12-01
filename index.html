@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF3E4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>星星罐 · 减肥打卡</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="style.css?v=21">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>星星罐</h1>
+      <p>日历打卡 · 攒星星换奖励</p>
+    </div>
+    <div class="topbar-right">
+      <div id="topJar" class="top-jar" role="img" aria-label="星星进度罐">
+        <svg id="jarSvg" viewBox="0 0 140 110" aria-hidden="true">
+          <defs>
+            <linearGradient id="teaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FFD76E"/>
+              <stop offset="1" stop-color="#FFB840"/>
+            </linearGradient>
+            <clipPath id="cupClip"><path d="M46,30 L94,30 L94,34 Q94,38 98,41 Q101,44 101,49 L101,91 Q101,100 92,100 L48,100 Q39,100 39,91 L39,49 Q39,44 42,41 Q46,38 46,34 L46,30 Z"/></clipPath>
+          </defs>
+          <rect x="61" y="4" width="18" height="10" rx="5" fill="rgba(255,255,255,.65)" stroke="#5B4436" stroke-width="2.5"/>
+          <rect x="44" y="12" width="52" height="16" rx="7" fill="rgba(255,255,255,.65)" stroke="#5B4436" stroke-width="2.5"/>
+          <path d="M50,15 L50,25" stroke="rgba(255,255,255,.95)" stroke-width="2" stroke-linecap="round"/>
+          <g clip-path="url(#cupClip)">
+            <g id="liquid" class="liquid">
+              <path class="wave w1" fill="url(#teaGrad)" d="M0,8 Q25,-4 50,8 T100,8 T150,8 T200,8 T250,8 T300,8 T350,8 T400,8 V320 H0 Z"/>
+              <path class="wave w2" fill="url(#teaGrad)" opacity=".45" d="M0,10 Q25,2 50,10 T100,10 T150,10 T200,10 T250,10 T300,10 T350,10 T400,10 V320 H0 Z"/>
+            </g>
+            <path class="shine" d="M46,52 Q44,75 46,92" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <path class="cup-outline" d="M44,28 L44,34 Q44,38 40,41 Q36,44 36,49 L36,92 Q36,102 46,102 L94,102 Q104,102 104,92 L104,49 Q104,44 100,41 Q96,38 96,34 L96,28 Z" fill="none" stroke="#5B4436" stroke-width="2.5"/>
+        </svg>
+        <b id="starNum" class="ticket-num">× 0</b>
+      </div>
+      <button id="settingsBtn" class="gearbtn" type="button" aria-label="设置打卡项">⚙️</button>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="统计">
+    <div class="stat"><b id="stStreak">0</b><span>连续打卡</span></div>
+    <div class="stat"><b id="stMonth">0</b><span>本月打卡</span></div>
+    <div class="stat"><b id="stWeight" title="查看体重趋势">--</b><span id="stDelta">体重</span></div>
+  </section>
+
+  <section class="card calendar-card" aria-label="打卡日历">
+    <div class="cal-head">
+      <button id="prevM" class="navbtn" type="button" aria-label="上个月">‹</button>
+      <h2 id="monthLabel"></h2>
+      <button id="nextM" class="navbtn" type="button" aria-label="下个月">›</button>
+    </div>
+    <div class="cal-week">
+      <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+    </div>
+    <div id="calGrid" class="cal-grid"></div>
+    <button id="todayBtn" class="today-jump" type="button">回到今天</button>
+  </section>
+
+  <section id="quickbar" class="quickbar" aria-label="打卡操作"></section>
+
+  <p class="rule-hint">⚙️ 可自定义打卡项 · 打卡攒星星 ⭐ · 奖励消费消耗星星</p>
+</div>
+
+<div id="backdrop" class="backdrop" hidden></div>
+
+<section id="weightSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="weightTitle" hidden>
+  <div class="grip"></div>
+  <h2 id="weightTitle">今日体重</h2>
+  <div class="field">
+    <label for="quickWeightInput">体重 (kg)</label>
+    <input id="quickWeightInput" type="number" inputmode="decimal" step="0.1" min="30" max="200" placeholder="例如 65.5">
+  </div>
+  <button type="button" class="done-btn sheet-close">完成</button>
+</section>
+
+<section id="trendSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="trendTitle" hidden>
+  <div class="grip"></div>
+  <h2 id="trendTitle">体重趋势 · 近半年</h2>
+  <div id="trendBody"></div>
+  <button type="button" class="done-btn sheet-close">完成</button>
+</section>
+
+<section id="settingsSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
+  <div class="grip"></div>
+  <h2 id="setTitle">打卡项设置</h2>
+  <div id="settingsBody"></div>
+  <button type="button" class="done-btn sheet-close">完成</button>
+</section>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="fx" class="fx" aria-hidden="true"></div>
+<script src="app.js?v=21"></script>
+</body>
+</html>
