@@ -403,6 +403,9 @@ function bindStepVal(id, apply) {
 }
 function renderSettingsBody() {
   const box = $('#settingsBody');
+  /* 编辑态只留「保存」，隐藏弹层底部「完成」防止误触丢编辑 */
+  const doneBtn = $('#settingsDoneBtn');
+  if (doneBtn) doneBtn.style.display = settingsView === 'edit' ? 'none' : '';
   if (settingsView === 'list') {
     const habits = items.filter(it => !it.spend);
     const spends = items.filter(it => it.spend);
