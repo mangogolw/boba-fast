@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
 <div class="app">
@@ -56,15 +56,19 @@
 
   <section class="card calendar-card" aria-label="打卡日历">
     <div class="cal-head">
-      <button id="prevM" class="navbtn" type="button" aria-label="上个月">‹</button>
-      <h2 id="monthLabel"></h2>
-      <button id="nextM" class="navbtn" type="button" aria-label="下个月">›</button>
+      <div class="cal-title">
+        <h2 id="monthLabel"></h2>
+        <button id="todayBtn" class="today-mini" type="button">今天</button>
+      </div>
+      <div class="cal-nav">
+        <button id="prevM" class="navbtn" type="button" aria-label="上个月">‹</button>
+        <button id="nextM" class="navbtn" type="button" aria-label="下个月">›</button>
+      </div>
     </div>
     <div class="cal-week">
       <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
     </div>
     <div id="calGrid" class="cal-grid"></div>
-    <button id="todayBtn" class="today-jump" type="button">回到今天</button>
   </section>
 
   <section id="quickbar" class="quickbar" aria-label="打卡操作"></section>
@@ -100,6 +104,6 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="fx" class="fx" aria-hidden="true"></div>
-<script src="app.js?v=32"></script>
+<script src="app.js?v=33"></script>
 </body>
 </html>
