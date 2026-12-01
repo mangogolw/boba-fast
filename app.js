@@ -296,7 +296,7 @@ function chipHtml(id, mark) {
 }
 function renderCalendar() {
   const y = view.y, m = view.m;
-  $('#monthLabel').textContent = m + '月';
+  $('#monthLabel').textContent = y + '年' + m + '月';
   const grid = $('#calGrid');
   grid.innerHTML = '';
   const offset = (new Date(y, m - 1, 1).getDay() + 6) % 7; /* 周一开头 */
