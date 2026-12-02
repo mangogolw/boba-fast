@@ -256,6 +256,10 @@ input[type="number"],input[type="text"]{
   background:transparent;color:var(--ink-soft);font-size:.78rem;
 }
 .ic-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:12px}
+.ic-grid{scrollbar-width:thin;-ms-overflow-style:auto}
+.ic-grid::-webkit-scrollbar{width:6px;height:6px;display:block}
+.ic-grid::-webkit-scrollbar-thumb{background:rgba(91,68,54,.35);border-radius:3px}
+
 .ic{
   aspect-ratio:1;font-size:1.15rem;border:2px solid transparent;border-radius:10px;
   background:transparent;display:grid;place-items:center;
