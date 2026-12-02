@@ -314,7 +314,7 @@ function qbtnHTML(it, marks) {
   return '<div class="qbtn qsplit">' + head +
     '<span class="q-acts">' +
     '<button type="button" class="q-act' + (m === 'done' ? ' is-done' : '') + '" data-act="item" data-id="' + it.id + '" data-m="done">✓ ' + fmtN(it.gain) + '</button>' +
-    '<button type="button" class="q-act' + (m === 'miss' ? ' is-miss' : '') + '" data-act="item" data-id="' + it.id + '" data-m="miss">✗ ' + fmtN(it.miss) + '</button>' +
+      (it.miss ? '<button type="button" class="q-act' + (m === 'miss' ? ' is-miss' : '') + '" data-act="item" data-id="' + it.id + '" data-m="miss">✗ ' + fmtN(it.miss) + '</button>' : '') +
     '</span></div>';
 }
 function renderQuick() {
@@ -547,7 +547,7 @@ function renderSettingsBody() {
     const habits = items.filter(it => !it.spend);
     const spends = items.filter(it => it.spend);
     const liHTML = it => {
-      const sum = it.spend ? '消耗 ' + (it.cost || 10) + ' ⭐' : '✓ ' + fmtN(it.gain) + ' · ✗ ' + fmtN(it.miss);
+      const sum = it.spend ? '消耗 ' + (it.cost || 10) + ' ⭐' : (it.miss ? '✓ ' + fmtN(it.gain) + ' · ✗ ' + fmtN(it.miss) : '✓ ' + fmtN(it.gain));
       return '<button type="button" class="item-li" data-act="edit" data-id="' + it.id + '">' +
         '<span class="il-ico">' + it.icon + '</span><span class="il-name">' + esc(it.name) + '</span>' +
         '<span class="il-sum">' + sum + '</span></button>';
