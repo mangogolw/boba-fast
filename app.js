@@ -23,7 +23,7 @@ const EMOJI_CHOICES = ['🌙', '⏰', '🌅', '😴', '🛏️',
   '🧹', '💰', '🛒', '🌱', '🐕', '🐈', '🧴', '🛀', '📵', '🎮', '❤️'];
 const DEFAULT_ITEMS = [
   { id: 'dinner', name: '不吃晚饭', icon: '🌙', gain: 1, miss: -1, spend: false },
-  { id: 'tea', name: '喝奶茶', icon: '🧋', spend: true, cost: 10 }
+  { id: 'tea', name: '喝奶茶', icon: '🧋', spend: true, cost: 10, mode: 'fixed' }
 ];
 const SHEET_IDS = { weight: '#weightSheet', settings: '#settingsSheet', trend: '#trendSheet' };
 const GAIN_MIN = -5, GAIN_MAX = 5, GOAL_MIN = 2, GOAL_MAX = 30;
@@ -66,6 +66,7 @@ function loadState() {
             fixed = Object.assign({}, fixed, { cost: 10 });
             delete fixed.miss;
           }
+          if (fixed.spend && !fixed.mode) fixed.mode = 'fixed';
           return fixed;
         });
         return { items: its, days: s.days, goal: clampGoal(s.goal), meta: s.meta || {} };
@@ -172,7 +173,7 @@ function computeEconomy() {
     for (const it of items) {
       const m = marks[it.id];
       if (!m) continue;
-      if (it.spend) stars -= (it.cost || 10);
+      if (it.spend) stars -= (Number(m) || it.cost || 10);
       else stars += (m === 'done' ? it.gain : it.miss);
     }
   }
@@ -203,6 +204,40 @@ function hasDone(rec) {
 
 /* ---------- 数据变更 ---------- */
 function recOf(key) { return days[key] || { weight: null, marks: {} }; }
+let spendTarget = null;
+function openSpendPanel(it) {
+  spendTarget = it;
+  $('#spendTitle').textContent = (it.icon || '') + ' ' + it.name;
+  $('#spendBal').textContent = computeEconomy().stars;
+  var last = null;
+  for (var k = Object.keys(days).sort().reverse(), i = 0; i < k.length; i++) {
+    var m = (days[k[i]].marks || {})[it.id];
+    if (m != null) { last = Number(m) || it.cost || 10; break; }
+  }
+  $('#spendAmount').value = last != null ? last : (it.cost || 10);
+  $('#backdrop').hidden = false;
+  requestAnimationFrame(function () { $('#backdrop').classList.add('open'); });
+  $('#spendSheet').hidden = false;
+  requestAnimationFrame(function () { $('#spendSheet').classList.add('open'); });
+  setTimeout(function () { $('#spendAmount').focus(); }, 300);
+}
+function closeSpend() {
+  $('#spendSheet').classList.remove('open');
+  $('#backdrop').classList.remove('open');
+  setTimeout(function () { $('#spendSheet').hidden = true; $('#backdrop').hidden = true; }, 260);
+}
+function confirmSpend() {
+  const it = spendTarget;
+  if (!it) return;
+  var amount = parseInt($('#spendAmount').value, 10);
+  if (isNaN(amount) || amount < 1) { toast('请输入消耗数量'); return; }
+  if (amount < 0) amount = 1;
+  spendTarget = null;
+  fxCtx = { kind: 'mark', item: it, mark: amount };
+  closeSpend();
+  setMark(selDate, it.id, amount);
+  toast('⭐ 消耗 ' + amount + ' 记录啦');
+}
 function setMark(key, itemId, mark) {
   const rec = recOf(key);
   const marks = Object.assign({}, rec.marks);
@@ -250,10 +285,11 @@ function qbtnHTML(it, marks) {
   const m = marks[it.id];
   const head = '<span class="q-ico">' + it.icon + '</span><span class="q-name">' + esc(it.name) + '</span>';
   if (it.spend) {
-    const on = m === 'done';
+    const on = !!m;
+    const label = it.mode === 'custom' ? '自定义用量' : '消耗 ' + (it.cost || 10) + ' ⭐';
     return '<div class="qbtn qsplit' + (on ? ' spend-done' : '') + '">' + head +
       '<span class="q-acts"><button type="button" class="q-act' + (on ? ' is-spend' : '') +
-      '" data-act="item" data-id="' + it.id + '" data-m="done">消耗 ' + (it.cost || 10) + ' ⭐</button></span></div>';
+      '" data-act="item" data-id="' + it.id + '" data-m="done">' + label + '</button></span></div>';
   }
   return '<div class="qbtn qsplit">' + head +
     '<span class="q-acts">' +
@@ -317,6 +353,7 @@ function renderCalendar() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'acell';
+    b.setAttribute('data-date', key);
     if (key === today) b.classList.add('is-today');
     if (key > today) { b.classList.add('future'); b.disabled = true; }
     if (key === selDate) b.classList.add('sel');
@@ -326,8 +363,8 @@ function renderCalendar() {
     const marks = r.marks || {};
     for (const it of items) {
       const mk = marks[it.id];
-      if (mk === 'done') inner += chipHtml(it.id, 'done');
-      else if (mk === 'miss') inner += chipHtml(it.id, 'miss');
+      if (mk === 'miss') inner += chipHtml(it.id, 'miss');
+      else if (mk) inner += chipHtml(it.id, 'done');
     }
     b.innerHTML = inner;
     b.addEventListener('click', function () {
@@ -337,9 +374,10 @@ function renderCalendar() {
     });
     grid.append(b);
   }
-}
   var tb = $('#todayBtn');
   if (tb) { if (selDate === todayStr()) tb.classList.add('active'); else tb.classList.remove('active'); }
+
+}
 
 function ariaBits(r) {
   const marks = r.marks || {};
@@ -523,9 +561,14 @@ function renderSettingsBody() {
   h += '</div>';
   h += '<div class="field"><label for="itemNameInput">名称</label><input id="itemNameInput" type="text" maxlength="8" value="' + esc(it.name) + '" placeholder="如：不吃晚饭"></div>';
   if (it.spend) {
-    h += '<div class="stepper-row"><span class="sr-label">打卡时 · 消耗星星</span><div class="stepper">' +
-      '<button type="button" data-act="cost-dec">−</button><input id="costVal" class="step-val" type="number" inputmode="numeric" min="1" max="30" value="' + (it.cost || 10) + '"><button type="button" data-act="cost-inc">＋</button></div></div>';
-    h += '<p class="hint">星星不够也会消耗，会欠星（显示负数），攒回来就好。</p>';
+    h += '<div class="mode-seg">' +
+      '<button type="button" data-act="mode-fixed"' + (it.mode !== 'custom' ? ' class="active"' : '') + '>固定数量</button>' +
+      '<button type="button" data-act="mode-custom"' + (it.mode === 'custom' ? ' class="active"' : '') + '>每次自定义</button></div>';
+    if (it.mode !== 'custom') {
+      h += '<div class="stepper-row"><span class="sr-label">打卡时 · 消耗星星</span><div class="stepper">' +
+        '<button type="button" data-act="cost-dec">−</button><input id="costVal" class="step-val" type="number" inputmode="numeric" min="1" max="30" value="' + (it.cost || 10) + '"><button type="button" data-act="cost-inc">＋</button></div></div>';
+    }
+    h += '<p class="hint">固定数量=点按钮直接扣；每次自定义=点按钮后自己输入本次消耗。星星不够也会欠星（负数）。</p>';
   } else {
     h += '<div class="stepper-row"><span class="sr-label">打卡 ✓ 时</span><div class="stepper">' +
       '<button type="button" data-act="gain-dec">−</button><input id="gainVal" class="step-val" type="number" inputmode="numeric" min="-5" max="5" value="' + it.gain + '"><button type="button" data-act="gain-inc">＋</button></div></div>';
@@ -567,14 +610,14 @@ function clampCost(v) { return Math.min(GOAL_MAX, Math.max(1, v)); }
 function saveDraft() {
   if (!draft.name.trim()) draft.name = '打卡项';
   let rec;
-  if (draft.spend) rec = { id: draft.id, name: draft.name.trim(), icon: draft.icon, spend: true, cost: clampCost(draft.cost || 10) };
+  if (draft.spend) rec = { id: draft.id, name: draft.name.trim(), icon: draft.icon, spend: true, cost: clampCost(draft.cost || 10), mode: draft.mode || 'fixed' };
   else rec = { id: draft.id, name: draft.name.trim(), icon: draft.icon, spend: false, gain: draft.gain, miss: draft.miss };
   if (draft.isNew) items.push(rec);
   else {
     const it = findItem(draft.id);
     if (it) {
       it.name = rec.name; it.icon = rec.icon; it.spend = rec.spend;
-      if (rec.spend) { it.cost = rec.cost; delete it.gain; delete it.miss; }
+      if (rec.spend) { it.cost = rec.cost; it.mode = rec.mode || 'fixed'; delete it.gain; delete it.miss; }
       else { it.gain = rec.gain; it.miss = rec.miss; delete it.cost; }
     }
   }
@@ -676,6 +719,7 @@ $('#quickbar').addEventListener('click', function (ev) {
   if (act === 'item') {
     const it = findItem(btn.dataset.id);
     if (!it) return;
+    if (it.spend && it.mode === 'custom') { openSpendPanel(it); return; }
     const cur = (recOf(selDate).marks || {})[it.id];
     const want = btn.dataset.m === 'miss' ? 'miss' : 'done';
     const next = cur === want ? null : want;
@@ -715,6 +759,9 @@ $('#quickWeightInput').addEventListener('change', function () {
 $('#settingsBtn').addEventListener('click', function () { openSheet('settings'); });
 $('#stWeight').addEventListener('click', function () { openSheet('trend'); });
 $('#backdrop').addEventListener('click', function () { closeSheets(); });
+$('#spendGo').addEventListener('click', confirmSpend);
+$('#spendAmount').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') confirmSpend(); });
+document.querySelectorAll('.sheet-close2').forEach(function (b) { b.addEventListener('click', function () { closeSheets(); closeSpend(); }); });
 document.querySelectorAll('.sheet-close').forEach(function (b) {
   b.addEventListener('click', function () { closeSheets(); });
 });
