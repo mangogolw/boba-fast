@@ -320,3 +320,4 @@ input[type="number"],input[type="text"]{
 @media (prefers-reduced-motion: reduce){
   *{animation:none!important;transition:none!important}
 }
+.ic-grid{height:158px;overflow-y:auto;padding-right:2px}
