@@ -22,7 +22,7 @@ const EMOJI_CHOICES = ['🌙', '⏰', '🌅', '😴', '🛏️',
   '📖', '✍️', '📚', '🎵', '🎹', '🎨', '🗣️', '💻', '📝', '🧠',
   '🧹', '💰', '🛒', '🌱', '🐕', '🐈', '🧴', '🛀', '📵', '🎮', '❤️'];
 const DEFAULT_ITEMS = [
-  { id: 'dinner', name: '不吃晚饭', icon: '🌙', gain: 1, miss: -1, spend: false },
+  { id: 'dinner', name: '不吃晚饭', icon: '🌙', gain: 1, miss: -1, spend: false, mode: 'fixed' },
   { id: 'tea', name: '喝奶茶', icon: '🧋', spend: true, cost: 10, mode: 'fixed' }
 ];
 const SHEET_IDS = { weight: '#weightSheet', settings: '#settingsSheet', trend: '#trendSheet' };
@@ -66,7 +66,7 @@ function loadState() {
             fixed = Object.assign({}, fixed, { cost: 10 });
             delete fixed.miss;
           }
-          if (fixed.spend && !fixed.mode) fixed.mode = 'fixed';
+          if (!fixed.mode) fixed.mode = 'fixed';
           return fixed;
         });
         return { items: its, days: s.days, goal: clampGoal(s.goal), meta: s.meta || {} };
@@ -174,7 +174,10 @@ function computeEconomy() {
       const m = marks[it.id];
       if (!m) continue;
       if (it.spend) stars -= (Number(m) || it.cost || 10);
-      else stars += (m === 'done' ? it.gain : it.miss);
+      else {
+        var v = Number(m);
+        stars += (isFinite(v)) ? v : (m === 'done' ? it.gain : it.miss);
+      }
     }
   }
   return { stars: stars };
@@ -205,16 +208,21 @@ function hasDone(rec) {
 /* ---------- 数据变更 ---------- */
 function recOf(key) { return days[key] || { weight: null, marks: {} }; }
 let spendTarget = null;
-function openSpendPanel(it) {
+let spendKind = 'done';
+function openSpendPanel(it, kind) {
   spendTarget = it;
-  $('#spendTitle').textContent = (it.icon || '') + ' ' + it.name;
+  spendKind = kind || (it.spend ? 'done' : 'done');
+  var isHabit = !it.spend;
+  $('#spendTitle').textContent = (it.icon || '') + ' ' + it.name + (isHabit ? ' · 打卡得多少糖果' : ' · 本次消耗多少糖果');
   $('#spendBal').textContent = computeEconomy().stars;
   var last = null;
   for (var k = Object.keys(days).sort().reverse(), i = 0; i < k.length; i++) {
     var m = (days[k[i]].marks || {})[it.id];
-    if (m != null) { last = Number(m) || it.cost || 10; break; }
+    if (m != null) { last = Number(m); break; }
   }
-  $('#spendAmount').value = last != null ? last : (it.cost || 10);
+  if (last == null) last = isHabit ? (spendKind === 'miss' ? it.miss : it.gain) : (it.cost || 10);
+  $('#spendAmount').value = last;
+  $('#spendAmount').min = isHabit ? -10 : 1;
   $('#backdrop').hidden = false;
   requestAnimationFrame(function () { $('#backdrop').classList.add('open'); });
   $('#spendSheet').hidden = false;
@@ -230,13 +238,16 @@ function confirmSpend() {
   const it = spendTarget;
   if (!it) return;
   var amount = parseInt($('#spendAmount').value, 10);
-  if (isNaN(amount) || amount < 1) { toast('请输入消耗数量'); return; }
-  if (amount < 0) amount = 1;
+  if (isNaN(amount)) { toast('请输入数量'); return; }
+  var isHabit = !it.spend;
+  if (isHabit) amount = Math.min(10, Math.max(-10, amount));
+  else if (amount < 1) { toast('请输入消耗数量'); return; }
   spendTarget = null;
-  fxCtx = { kind: 'mark', item: it, mark: amount };
+  var mark = amount === 0 ? null : amount;
+  fxCtx = { kind: 'mark', item: it, mark: mark };
   closeSpend();
-  setMark(selDate, it.id, amount);
-  toast('⭐ 消耗 ' + amount + ' 记录啦');
+  setMark(selDate, it.id, mark);
+  if (mark === null) toast('已清除该天此项');
 }
 function setMark(key, itemId, mark) {
   const rec = recOf(key);
@@ -290,6 +301,15 @@ function qbtnHTML(it, marks) {
     return '<div class="qbtn qsplit' + (on ? ' spend-done' : '') + '">' + head +
       '<span class="q-acts"><button type="button" class="q-act' + (on ? ' is-spend' : '') +
       '" data-act="item" data-id="' + it.id + '" data-m="done">' + label + '</button></span></div>';
+  }
+  if (it.mode === 'custom') {
+    const doneOn = !!m && m !== 'miss';
+    const missOn = m === 'miss';
+    return '<div class="qbtn qsplit' + (doneOn ? ' done' : '') + (missOn ? ' miss' : '') + '">' + head +
+      '<span class="q-acts">' +
+      '<button type="button" class="q-act' + (doneOn ? ' is-done' : '') + '" data-act="item" data-id="' + it.id + '" data-m="done">✓</button>' +
+      '<button type="button" class="q-act' + (missOn ? ' is-miss' : '') + '" data-act="item" data-id="' + it.id + '" data-m="miss">✗</button>' +
+      '</span></div>';
   }
   return '<div class="qbtn qsplit">' + head +
     '<span class="q-acts">' +
@@ -560,21 +580,23 @@ function renderSettingsBody() {
   }
   h += '</div>';
   h += '<div class="field"><label for="itemNameInput">名称</label><input id="itemNameInput" type="text" maxlength="8" value="' + esc(it.name) + '" placeholder="如：不吃晚饭"></div>';
+  h += '<div class="mode-seg">' +
+    '<button type="button" data-act="mode-fixed"' + (it.mode !== 'custom' ? ' class="active"' : '') + '>固定数量</button>' +
+    '<button type="button" data-act="mode-custom"' + (it.mode === 'custom' ? ' class="active"' : '') + '>每次自定义</button></div>';
   if (it.spend) {
-    h += '<div class="mode-seg">' +
-      '<button type="button" data-act="mode-fixed"' + (it.mode !== 'custom' ? ' class="active"' : '') + '>固定数量</button>' +
-      '<button type="button" data-act="mode-custom"' + (it.mode === 'custom' ? ' class="active"' : '') + '>每次自定义</button></div>';
     if (it.mode !== 'custom') {
       h += '<div class="stepper-row"><span class="sr-label">打卡时 · 消耗星星</span><div class="stepper">' +
         '<button type="button" data-act="cost-dec">−</button><input id="costVal" class="step-val" type="number" inputmode="numeric" min="1" max="30" value="' + (it.cost || 10) + '"><button type="button" data-act="cost-inc">＋</button></div></div>';
     }
     h += '<p class="hint">固定数量=点按钮直接扣；每次自定义=点按钮后自己输入本次消耗。星星不够也会欠星（负数）。</p>';
   } else {
-    h += '<div class="stepper-row"><span class="sr-label">打卡 ✓ 时</span><div class="stepper">' +
-      '<button type="button" data-act="gain-dec">−</button><input id="gainVal" class="step-val" type="number" inputmode="numeric" min="-5" max="5" value="' + it.gain + '"><button type="button" data-act="gain-inc">＋</button></div></div>';
-    h += '<div class="stepper-row"><span class="sr-label">没打卡 ✗ 时</span><div class="stepper">' +
-      '<button type="button" data-act="miss-dec">−</button><input id="missVal" class="step-val" type="number" inputmode="numeric" min="-5" max="5" value="' + it.miss + '"><button type="button" data-act="miss-inc">＋</button></div></div>';
-    h += '<p class="hint">打卡时在卡片下方点 ✓ 或 ✗；未记录的天不加不扣，设为 0 即"没做也不罚"（如跳操）。</p>';
+    if (it.mode !== 'custom') {
+      h += '<div class="stepper-row"><span class="sr-label">打卡 ✓ 时</span><div class="stepper">' +
+        '<button type="button" data-act="gain-dec">−</button><input id="gainVal" class="step-val" type="number" inputmode="numeric" min="-5" max="5" value="' + it.gain + '"><button type="button" data-act="gain-inc">＋</button></div></div>';
+      h += '<div class="stepper-row"><span class="sr-label">没打卡 ✗ 时</span><div class="stepper">' +
+        '<button type="button" data-act="miss-dec">−</button><input id="missVal" class="step-val" type="number" inputmode="numeric" min="-5" max="5" value="' + it.miss + '"><button type="button" data-act="miss-inc">＋</button></div></div>';
+    }
+    h += '<p class="hint">每次自定义=点 ✓ 后输入本次得多少糖果（可负数当罚星）；未记录的天不加不扣。</p>';
   }
   h += '<div class="row2 full"><button type="button" class="done-btn" data-act="save">保存</button>';
   if (!it.isNew) h += '<button type="button" class="danger-btn" data-act="del">删除</button>';
@@ -598,7 +620,7 @@ function openEditor(id, spend) {
   } else {
     const it = findItem(id);
     if (!it) return;
-    draft = Object.assign({ isNew: false }, it);
+    draft = Object.assign({ isNew: false, mode: 'fixed' }, it);
     if (draft.spend && !draft.cost) draft.cost = 10;
   }
   settingsView = 'edit';
@@ -611,7 +633,7 @@ function saveDraft() {
   if (!draft.name.trim()) draft.name = '打卡项';
   let rec;
   if (draft.spend) rec = { id: draft.id, name: draft.name.trim(), icon: draft.icon, spend: true, cost: clampCost(draft.cost || 10), mode: draft.mode || 'fixed' };
-  else rec = { id: draft.id, name: draft.name.trim(), icon: draft.icon, spend: false, gain: draft.gain, miss: draft.miss };
+  else rec = { id: draft.id, name: draft.name.trim(), icon: draft.icon, spend: false, gain: draft.gain, miss: draft.miss, mode: draft.mode || 'fixed' };
   if (draft.isNew) items.push(rec);
   else {
     const it = findItem(draft.id);
@@ -719,7 +741,8 @@ $('#quickbar').addEventListener('click', function (ev) {
   if (act === 'item') {
     const it = findItem(btn.dataset.id);
     if (!it) return;
-    if (it.spend && it.mode === 'custom') { openSpendPanel(it); return; }
+    if (it.spend && it.mode === 'custom') { openSpendPanel(it, btn.dataset.m); return; }
+    if (!it.spend && it.mode === 'custom') { openSpendPanel(it, btn.dataset.m); return; }
     const cur = (recOf(selDate).marks || {})[it.id];
     const want = btn.dataset.m === 'miss' ? 'miss' : 'done';
     const next = cur === want ? null : want;
