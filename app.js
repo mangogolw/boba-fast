@@ -761,6 +761,8 @@ $('#settingsBody').addEventListener('click', function (ev) {
   else if (act === 'import') { const f = $('#importFile'); if (f) f.click(); }
   else if (act === 'back') { settingsView = 'list'; renderSettingsBody(); }
   else if (act === 'icon') { draft.icon = btn.dataset.icon; renderSettingsBody(); }
+  else if (act === 'mode-fixed') { draft.mode = 'fixed'; if (!draft.cost) draft.cost = 10; renderSettingsBody(); }
+  else if (act === 'mode-custom') { draft.mode = 'custom'; renderSettingsBody(); }
   else if (act === 'gain-dec') { draft.gain = clampGain(draft.gain - 1); renderSettingsBody(); }
   else if (act === 'gain-inc') { draft.gain = clampGain(draft.gain + 1); renderSettingsBody(); }
   else if (act === 'miss-dec') { draft.miss = clampMiss(draft.miss - 1); renderSettingsBody(); }
